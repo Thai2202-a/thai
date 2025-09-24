@@ -1,0 +1,11 @@
+# macOS rác
+.DS_Store
+
+# Env secrets
+.env
+
+# Vercel cục bộ
+.vercel
+
+# Node (nếu bạn có dùng npm ở local)
+node_modules
