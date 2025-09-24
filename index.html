@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Dịch SRT với Gemini</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-900 text-gray-100 min-h-screen flex items-center justify-center p-6">
+  <div class="w-full max-w-3xl bg-gray-800 rounded-2xl shadow-2xl p-8">
+    <h1 class="text-3xl font-bold mb-6 text-center text-blue-400 flex items-center justify-center gap-2">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M12 4a8 8 0 100 16 8 8 0 000-16zm0 0v16m8-8H4"/>
+      </svg>
+      Dịch file .srt (Gemini)
+    </h1>
+
+    <div class="mb-5">
+      <label class="block font-medium mb-2 flex items-center gap-2 text-gray-300">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828L18 9.828m0 0a4 4 0 00-5.657-5.657l-6.586 6.586a6 6 0 108.486 8.486l6.586-6.586"/>
+        </svg>
+        Chọn file .srt
+      </label>
+      <input type="file" id="fileInput" accept=".srt"
+        class="block w-full border border-gray-600 rounded-lg p-3 bg-gray-700 text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+    </div>
+
+    <div class="mb-5 grid grid-cols-2 gap-4">
+      <div>
+        <label class="block font-medium mb-2 text-gray-300">Ngôn ngữ gốc</label>
+        <select id="sourceLang"
+          class="w-full border border-gray-600 rounded-lg p-3 bg-gray-700 text-gray-100">
+          <option value="zh">Tiếng Trung</option>
+          <option value="en">Tiếng Anh</option>
+          <option value="vi" selected>Tiếng Việt</option>
+        </select>
+      </div>
+      <div>
+        <label class="block font-medium mb-2 text-gray-300">Ngôn ngữ đích</label>
+        <select id="targetLang"
+          class="w-full border border-gray-600 rounded-lg p-3 bg-gray-700 text-gray-100">
+          <option value="vi" selected>Tiếng Việt</option>
+          <option value="en">Tiếng Anh</option>
+          <option value="zh">Tiếng Trung</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="mb-5">
+      <label class="block font-medium mb-2 flex items-center gap-2 text-gray-300">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M15.232 5.232l3.536 3.536M9 11l6.232-6.232a2.121 2.121 0 113.001 3.001L12 14l-3 1 1-3z"/>
+        </svg>
+        Câu lệnh bổ sung (tùy chọn)
+      </label>
+      <textarea id="instruction" rows="4"
+        class="block w-full border border-gray-600 rounded-lg p-3 bg-gray-700 text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+        placeholder="VD: văn phong tự nhiên, xưng hô tôi/cậu, giữ tên riêng nguyên bản..."></textarea>
+    </div>
+
+    <div class="flex gap-4 mb-6">
+      <button id="btnTranslate"
+        class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 px-4 rounded-lg transition flex items-center justify-center gap-2">
+        🚀 Bắt đầu dịch
+      </button>
+      <button id="btnStop" disabled
+        class="flex-1 bg-red-600 hover:bg-red-700 text-white font-medium py-3 px-4 rounded-lg transition flex items-center justify-center gap-2">
+        ⏹ Dừng dịch
+      </button>
+      <button id="btnDownload" disabled
+        class="flex-1 bg-gray-500 text-white font-medium py-3 px-4 rounded-lg cursor-not-allowed transition flex items-center justify-center gap-2">
+        💾 Tải .srt đã dịch
+      </button>
+    </div>
+
+    <div id="loading" class="hidden text-blue-400 font-semibold mb-3 flex items-center gap-2">
+      <svg class="animate-spin h-5 w-5 text-blue-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+      </svg>
+      Đang dịch...
+    </div>
+
+    <div id="progressWrap" class="hidden w-full mb-6">
+      <div class="w-full bg-gray-700 rounded-full h-3">
+        <div id="progressBar" class="bg-blue-500 h-3 rounded-full w-0"></div>
+      </div>
+      <p class="text-sm text-gray-400 mt-1">
+        <span id="progressPct">0%</span> · <span id="progressCount">0/0</span> câu thoại
+      </p>
+    </div>
+
+    <div class="border border-gray-700 rounded-lg bg-gray-900 p-4 h-96 overflow-y-auto">
+      <pre id="output" class="text-sm text-gray-100 whitespace-pre-wrap">Kết quả sẽ hiển thị ở đây...</pre>
+    </div>
+  </div>
+
+  <div id="toast"
+    class="fixed top-5 right-5 hidden px-4 py-3 rounded-lg shadow-lg text-white font-medium flex items-center gap-2"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
